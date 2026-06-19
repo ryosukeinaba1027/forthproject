@@ -1,0 +1,662 @@
+C誘導路編の問題に書き換えたHTMLコードを作成しました。
+
+以下のコードをコピーして、新しいHTMLファイル（例：`quiz_c_taxiway.html`）として保存し、ブラウザで開いてご確認ください。前回同様、回答結果を送信するシステムはそのまま活かしてあります。
+
+```html
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>制限区域内テスト（C誘導路編）</title>
+    <style>
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background-color: #f4f7f6;
+            color: #333;
+            margin: 0;
+            padding: 10px;
+        }
+        .quiz-container {
+            max-width: 800px;
+            margin: 0 auto;
+            background-color: #ffffff;
+            padding: 20px;
+            border-radius: 12px;
+            box-shadow: 0 4px 12px rgba(0, 0, 0, 0.1);
+        }
+        h1 {
+            color: #004d99;
+            text-align: center;
+            margin-bottom: 20px;
+            border-bottom: 2px solid #004d99;
+            padding-bottom: 8px;
+            font-size: 1.5em;
+        }
+        h2 {
+            color: #007bff;
+            border-bottom: 1px dashed #ccc;
+            padding-bottom: 5px;
+            margin-top: 20px;
+            font-size: 1.2em;
+        }
+        .question-card {
+            border: 1px solid #ddd;
+            padding: 15px;
+            margin-bottom: 15px;
+            border-radius: 8px;
+            background-color: #f9f9f9;
+        }
+        .question-text {
+            font-size: 1em;
+            font-weight: bold;
+            margin-bottom: 10px;
+            color: #333;
+        }
+        .answer-option {
+            display: block;
+            margin-bottom: 8px;
+            padding: 12px;
+            border-radius: 6px;
+            background-color: #fff;
+            border: 1px solid #ccc;
+            cursor: pointer;
+            transition: background-color 0.2s;
+            line-height: 1.4;
+        }
+        .answer-option input[type="radio"] {
+            margin-right: 8px;
+        }
+        .answer-option:hover:not(.answered) {
+            background-color: #e6f7ff;
+        }
+        .answer-option.answered {
+            cursor: default;
+        }
+        .answer-option.correct {
+            background-color: #d4edda;
+            border-color: #1e7e34;
+        }
+        .answer-option.incorrect {
+            background-color: #f8d7da;
+            border-color: #dc3545;
+        }
+        .rationale {
+            margin-top: 10px;
+            padding: 10px;
+            border-radius: 4px;
+            font-size: 0.9em;
+            line-height: 1.5;
+            font-weight: bold;
+        }
+        .rationale.correct {
+            background-color: #c3e6cb;
+            color: #155724;
+        }
+        .rationale.incorrect {
+            background-color: #f5c6cb;
+            color: #721c24;
+        }
+        .submit-btn, .save-btn {
+            display: block;
+            width: 100%;
+            padding: 12px;
+            background-color: #007bff;
+            color: white;
+            border: none;
+            border-radius: 6px;
+            font-size: 1.1em;
+            cursor: pointer;
+            margin-top: 10px;
+            transition: background-color 0.2s;
+            text-align: center;
+        }
+        .save-btn {
+            background-color: #28a745;
+        }
+        .save-btn:hover {
+            background-color: #1e7e34;
+        }
+        .submit-btn:hover:not(:disabled) {
+            background-color: #0056b3;
+        }
+        .submit-btn:disabled {
+            background-color: #aaa;
+            cursor: not-allowed;
+        }
+        #results {
+            margin-top: 30px;
+            text-align: center;
+            font-size: 1.2em;
+            font-weight: bold;
+            padding: 20px;
+            border-radius: 8px;
+            background-color: #eaf3ff;
+            border: 1px solid #cce5ff;
+        }
+        .score-info {
+            font-size: 1.5em;
+            color: #28a745;
+        }
+        .hint-text {
+            margin-top: 10px;
+            font-style: italic;
+            color: #555;
+            padding: 8px;
+            border-left: 3px solid #ffc107;
+            background-color: #fffbebe6;
+        }
+        .analysis-detail {
+            text-align: left;
+            margin-top: 20px;
+            padding: 15px;
+            border: 1px solid #ddd;
+            border-radius: 8px;
+            background-color: #f4f4f4;
+        }
+        .radar-chart {
+            white-space: pre-wrap;
+            font-family: monospace;
+            font-size: 0.9em;
+            line-height: 1.6;
+            background-color: #fff;
+            padding: 15px;
+            border-radius: 6px;
+            border: 1px solid #ccc;
+            margin-top: 15px;
+        }
+        .radar-chart .low { color: #dc3545; font-weight: bold; }
+        .radar-chart .mid { color: #ffc107; font-weight: bold; }
+        .radar-chart .high { color: #28a745; font-weight: bold; }
+    </style>
+</head>
+<body>
+    <div class="quiz-container">
+        <h1>東京国際空港 制限区域内テスト（C誘導路編）</h1>
+        <form id="quiz-form">
+            <div id="quiz-content">
+                </div>
+            <button type="button" id="show-results-btn" class="submit-btn" disabled>結果を表示 (0/10 問解答)</button>
+        </form>
+        
+        <div id="results" style="display:none;">
+            </div>
+    </div>
+
+    <script>
+        // --- 起動時にLocalStorageの回答データを全てクリアする関数 ---
+        function forceClearLocalStorage() {
+            for (let i = 0; i < 10; i++) {
+                localStorage.removeItem(`q${i}`);
+            }
+        }
+        forceClearLocalStorage();
+
+        const quizData = {
+          "questions": [
+            {
+              "questionNumber": 1,
+              "question": "マリントンネル内を通行する際の制限速度として、正しいものはどれですか。",
+              "category": "車両運行・速度",
+              "imageUrl": null,
+              "answerOptions": [
+                { "text": "10km/h以下", "rationale": "マリントンネル内の制限速度は15km/h以下です。", "isCorrect": false },
+                { "text": "15km/h以下", "rationale": "マリントンネル内の制限速度は15km/h以下と定められています。また、トンネル内は常時ライトを点灯させ、対向車がある場合は徐行する必要があります。", "isCorrect": true },
+                { "text": "30km/h以下", "rationale": "30km/h以下は車両通路などの制限速度です。", "isCorrect": false },
+                { "text": "40km/h以下", "rationale": "40km/h以下は場周道路の制限速度です。", "isCorrect": false }
+              ],
+              "hint": "トンネル内は狭く対向車にも注意が必要なため、厳しめの制限が設けられています。"
+            },
+            {
+              "questionNumber": 2,
+              "question": "場周道路を走行する際の制限速度として、正しいものはどれですか。",
+              "category": "車両運行・速度",
+              "imageUrl": null,
+              "answerOptions": [
+                { "text": "15km/h以下", "rationale": "15km/h以下はマリントンネルなどの制限速度です。", "isCorrect": false },
+                { "text": "30km/h以下", "rationale": "30km/h以下は車両通路や保安道路の制限速度です。", "isCorrect": false },
+                { "text": "40km/h以下", "rationale": "場周道路の制限速度は40km/h以下です。（※車両通路や保安道路の制限速度は30km/h以下となります。）", "isCorrect": true },
+                { "text": "50km/h以下", "rationale": "制限区域内で50km/hが許可されている通常の道路はありません。", "isCorrect": false }
+              ],
+              "hint": "空港の外周を回る、比較的長い直線の多い道路の制限速度です。"
+            },
+            {
+              "questionNumber": 3,
+              "question": "過去に場周道路で実際に発生した事故事例として、マニュアルに記載されているものはどれですか。",
+              "category": "車両運行・一般ルール",
+              "imageUrl": null,
+              "answerOptions": [
+                { "text": "直線区間でスピードを出しすぎ、前方の航空機に追突した", "rationale": "このような事例は記載されていません。", "isCorrect": false },
+                { "text": "IDカードを探すための脇見運転により、場周柵基礎（パラペット）に衝突して乗員が負傷した", "rationale": "運転手が走行中にID識別票を探そうと脇見運転をした結果、場周柵基礎に衝突し、車内の作業員全員が負傷するという事故が実際に発生しています。運転中に物を探す際は、安全な場所に停車してから行う必要があります。", "isCorrect": true },
+                { "text": "制限速度を守らず走行し、強風で飛ばされた資材を避けようとして横転した", "rationale": "このような事例は記載されていません。", "isCorrect": false },
+                { "text": "ガス欠により道路の真ん中で停車し、後続車を巻き込む事故になった", "rationale": "このような事例は記載されていません。", "isCorrect": false }
+              ],
+              "hint": "運転中の「ながら作業」が引き起こした事故です。"
+            },
+            {
+              "questionNumber": 4,
+              "question": "サービスレーンを横断・走行する際の優先順位やルールについて、正しいものはどれですか。",
+              "category": "サービスレーン・特定区域",
+              "imageUrl": null,
+              "answerOptions": [
+                { "text": "航空機よりも工事用車両が優先して通行できる", "rationale": "常に航空機が最優先です。", "isCorrect": false },
+                { "text": "いかなる場合もサービスレーンを走行している車両が優先である", "rationale": "サービスレーンでは「サービスレーン走行車両」が最優先です。いかなる場合も、サービスレーンを走行する車両がいないことを確認してから走行・横断しなければなりません。", "isCorrect": true },
+                { "text": "交差点に先に進入した車両が優先される", "rationale": "サービスレーンを走行中の車両が優先です。", "isCorrect": false },
+                { "text": "大型ダンプトラックなどの大型車両が優先される", "rationale": "車両の大きさに関わらず、サービスレーンを走行している車両が優先です。", "isCorrect": false }
+              ],
+              "hint": "サービスレーンは特別な車両通路です。横断する側と通行する側のどちらが優先されるか考えましょう。"
+            },
+            {
+              "questionNumber": 5,
+              "question": "個人識別票（IDカード）を使用する際、制限区域内で運転を行う人が必ず確認しなければならない記載事項は何ですか。",
+              "category": "ID・識別・資格",
+              "imageUrl": null,
+              "answerOptions": [
+                { "text": "所属会社の連絡先", "rationale": "連絡先は運転の可否とは関係ありません。", "isCorrect": false },
+                { "text": "過去の空港内での運転実績", "rationale": "実績の記載は求められていません。", "isCorrect": false },
+                { "text": "運転許可（JCAB）の明示", "rationale": "個人識別票には運転許可の明示（JCABのマーク等）があります。運転免許証を持っていても、この運転許可の記載が無い方は空港内で運転をしてはいけません。", "isCorrect": true },
+                { "text": "血液型と緊急連絡先", "rationale": "運転許可に必要な情報ではありません。", "isCorrect": false }
+              ],
+              "hint": "運転免許証以外に、空港内で運転を許可されていることを示すマークが必要です。"
+            },
+            {
+              "questionNumber": 6,
+              "question": "制限区域内での喫煙ルールについて、正しいものはどれですか。",
+              "category": "管制・無線・一般禁止",
+              "imageUrl": null,
+              "answerOptions": [
+                { "text": "自分の工事車両の中であれば、窓を閉めて喫煙できる", "rationale": "車両内は禁煙です。", "isCorrect": false },
+                { "text": "周囲に航空機や引火物がなければ、屋外の作業場所で喫煙できる", "rationale": "屋外の指定場所以外での喫煙は禁止です。", "isCorrect": false },
+                { "text": "仮設ヤードの詰所（喫煙所）内でのみ喫煙可能である", "rationale": "制限区域内での喫煙は、仮設ヤードの詰所内（喫煙所）のみ許可されています。工事車両の中であっても車内での喫煙は一切禁止されています。", "isCorrect": true },
+                { "text": "電子タバコであれば、制限区域内のどこでも喫煙可能である", "rationale": "電子タバコであっても指定場所以外での喫煙は禁止です。", "isCorrect": false }
+              ],
+              "hint": "火災防止の観点から、喫煙可能な場所は厳しく制限されています。"
+            },
+            {
+              "questionNumber": 7,
+              "question": "過去にマリントンネル内で発生した照明灯破損事故の原因はどれですか。",
+              "category": "車両運行・一般ルール",
+              "imageUrl": null,
+              "answerOptions": [
+                { "text": "運転手の手前に鳥が現れ、驚いて急ハンドルを切ったため", "rationale": "運転中に鳥が現れて急ハンドルを切り、トンネルの側壁照明灯を破損させた事例があります。急停車の際は急ハンドル操作をせず、まっすぐ一時停止することが指導されています。", "isCorrect": true },
+                { "text": "高さ制限（3.8m）を超過した車両で無理に進入したため", "rationale": "高さ制限オーバーの事故ではありません。", "isCorrect": false },
+                { "text": "トンネル内で対向車を避けようとスピードを出したまま旋回したため", "rationale": "鳥を避けようとした事案です。", "isCorrect": false },
+                { "text": "居眠り運転により、トンネルの側壁にそのまま激突したため", "rationale": "居眠り運転による事故ではありません。", "isCorrect": false }
+              ],
+              "hint": "突発的な事象に対して、慌てたハンドル操作が事故につながりました。"
+            },
+            {
+              "questionNumber": 8,
+              "question": "FOD（落下物・忘れ物）事故を防止するための「乗載備品管理簿」の正しいチェック方法はどれですか。",
+              "category": "FOD・環境・施設保護",
+              "imageUrl": null,
+              "answerOptions": [
+                { "text": "運転手が一人で目視確認し、チェックをつける", "rationale": "一人での確認は抜け漏れの原因となります。", "isCorrect": false },
+                { "text": "元請職員が月末にまとめてチェックを行う", "rationale": "日々行う必要があります。", "isCorrect": false },
+                { "text": "警備員にチェックリストを渡し、ゲート通過時に確認してもらう", "rationale": "現場の作業員と管理者で確認します。", "isCorrect": false },
+                { "text": "作業員が記入し、管理者と元請職員でダブルチェックする", "rationale": "持ち込み資材の点検は、乗載備品管理簿を作業員が記入し、管理者と元請職員でダブルチェックすることがFOD（異物・忘れ物等）対策としてルール化されています。", "isCorrect": true }
+              ],
+              "hint": "見落としを防ぐため、複数の目で確認する体制が求められます。"
+            },
+            {
+              "questionNumber": 9,
+              "question": "航空灯火を保護するための「灯火養生（カラーコーン等）」を撤去（解除）する正しいタイミングはいつですか。",
+              "category": "航空灯火・施設保護",
+              "imageUrl": null,
+              "answerOptions": [
+                { "text": "自分の担当する作業が終わった時点で、順次撤去する", "rationale": "まだ作業中の車両がある場合、事故につながります。", "isCorrect": false },
+                { "text": "誘導路上でのすべての作業が半分終わった時点で撤去する", "rationale": "作業中は養生を残す必要があります。", "isCorrect": false },
+                { "text": "全車両が撤収した後に行う", "rationale": "養生解除のタイミングが早すぎたために、移動中の車両が灯火を破損させた事故事例があります。そのため、灯火養生の解除は「全車両が撤収した後」に行うと決められています。", "isCorrect": true },
+                { "text": "夜が明けて明るくなったら直ちに撤去する", "rationale": "明るさではなく、車両の有無で判断します。", "isCorrect": false }
+              ],
+              "hint": "他の車両が残っている状態で養生を外すと、その車両が灯火に接触する危険があります。"
+            },
+            {
+              "questionNumber": 10,
+              "question": "制限区域内の「長い直線区間」などを走行する際、マニュアルで指導されている居眠り運転防止策や体調管理として正しいものはどれですか。",
+              "category": "車両運行・一般ルール",
+              "imageUrl": null,
+              "answerOptions": [
+                { "text": "眠気を感じたら、滑走路や誘導路の端に車両を停めて仮眠をとる", "rationale": "滑走路や誘導路上での仮眠は大変危険であり禁止されています。", "isCorrect": false },
+                { "text": "眠気覚ましのために、制限速度を超えて速やかに通り抜ける", "rationale": "制限速度の超過は厳禁です。", "isCorrect": false },
+                { "text": "夜間作業が主となるため、睡眠・栄養をしっかり取り、体調不良時は上長・職長に申し出る", "rationale": "長い直線区間での居眠り運転は厳禁です。夜間作業がメインとなるため、日頃からの体調管理（睡眠・栄養）をしっかり行い、少しでも体調不良がある場合は上長に申し出ることが基本の対策として明記されています。なお、走行中の窓の開放は飛散防止等の観点から禁止されています。", "isCorrect": true },
+                { "text": "窓を全開にし、音楽を大音量で流しながら走行する", "rationale": "走行中の窓の開放は飛散防止等の観点から禁止されています。", "isCorrect": false }
+              ],
+              "hint": "運転中のその場しのぎの対策ではなく、日頃の体調管理と報告の徹底が重要です。"
+            }
+          ]
+        };
+        
+        // 8分野に統合するためのマッピング
+        const CATEGORY_GROUPS = {
+            "ID・識別・資格": ["ID・識別・資格"],
+            "航空機優先・接近": ["航空機優先・接近"],
+            "車両運行・一般ルール": ["車両運行・経路", "車両運行・速度", "車両運行・一般ルール", "夜間・健康管理"],
+            "サービスレーン・特定区域": ["サービスレーン・横断", "サービスレーン・特定区域"],
+            "航空灯火・施設保護": ["航空灯火・施設保護"],
+            "FOD・環境・施設保護": ["FOD・遺失物防止", "FOD・環境・施設保護", "油漏れ・飛散防止", "火気・飛散防止"],
+            "緊急時・通報": ["緊急時対応・通報", "緊急時・通報"],
+            "管制・無線・一般禁止": ["無線交信・管制", "一般禁止事項", "管制・無線・一般禁止"]
+        };
+        
+        let currentAnswers = {};
+        let isQuizCompleted = false;
+
+        function getCategoryGroup(category) {
+            for (const group in CATEGORY_GROUPS) {
+                if (CATEGORY_GROUPS[group].includes(category)) {
+                    return group;
+                }
+            }
+            return "その他";
+        }
+
+        function applyMarking(qIndex, aIndex) {
+            const q = quizData.questions[qIndex];
+            const qCard = document.getElementById(`question-${qIndex}`);
+            const isAnswered = qIndex in currentAnswers;
+            
+            qCard.querySelectorAll('input[type="radio"]').forEach((radio, optIndex) => {
+                const label = radio.parentElement;
+                const option = q.answerOptions[optIndex];
+
+                if (isAnswered) {
+                    radio.disabled = true;
+                    label.classList.add('answered');
+
+                    if (option.isCorrect) {
+                        label.classList.add('correct');
+                    } else if (aIndex === optIndex) {
+                        label.classList.add('incorrect');
+                    }
+                } else {
+                    radio.disabled = false;
+                    label.classList.remove('answered', 'correct', 'incorrect');
+                }
+            });
+        }
+
+        function initializeAnswers() {
+            quizData.questions.forEach((q, index) => {
+                const storedAnswer = localStorage.getItem(`q${index}`);
+                if (storedAnswer !== null) {
+                    const ansIndex = parseInt(storedAnswer);
+                    currentAnswers[index] = ansIndex;
+                    
+                    const radio = document.querySelector(`input[name="question-${index}"][value="${ansIndex}"]`);
+                    if (radio) {
+                        radio.checked = true;
+                    }
+                    
+                    applyMarking(index, ansIndex);
+                    showInstantFeedback(index, ansIndex, true); 
+                }
+            });
+            if (Object.keys(currentAnswers).length === quizData.questions.length) {
+                isQuizCompleted = true;
+            }
+        }
+        
+        function showInstantFeedback(qIndex, aIndex, isInitialization = false) {
+            const q = quizData.questions[qIndex];
+            const rationaleContainer = document.getElementById(`rationale-${qIndex}`);
+            let isCorrect = q.answerOptions[aIndex].isCorrect;
+
+            if (!isInitialization) {
+                applyMarking(qIndex, aIndex);
+            }
+
+            const correctOption = q.answerOptions.find(opt => opt.isCorrect);
+            rationaleContainer.style.display = 'block';
+            rationaleContainer.innerHTML = `
+                <div class="rationale ${isCorrect ? 'correct' : 'incorrect'}">
+                    <strong>${isCorrect ? '【正解】' : '【不正解】'}</strong><br>
+                    <strong>解説:</strong> ${correctOption.rationale}
+                </div>
+            `;
+            
+            if (Object.keys(currentAnswers).length === quizData.questions.length && !isQuizCompleted) {
+                 isQuizCompleted = true;
+                 updateSubmitButton();
+            }
+        }
+
+        function renderQuiz() {
+            const quizContent = document.getElementById('quiz-content');
+            quizContent.innerHTML = '';
+            quizData.questions.forEach((q, index) => {
+                const qCard = document.createElement('div');
+                qCard.className = 'question-card';
+                qCard.id = `question-${index}`;
+
+                const qText = document.createElement('div');
+                qText.className = 'question-text';
+                qText.innerHTML = `問${index + 1}. [${getCategoryGroup(q.category)}] ${q.question}`;
+                qCard.appendChild(qText);
+                
+                const hintText = document.createElement('div');
+                hintText.className = 'hint-text';
+                hintText.textContent = `ヒント: ${q.hint}`;
+                qCard.appendChild(hintText);
+
+                q.answerOptions.forEach((option, optIndex) => {
+                    const label = document.createElement('label');
+                    label.className = 'answer-option';
+                    
+                    const radio = document.createElement('input');
+                    radio.type = 'radio';
+                    radio.name = `question-${index}`;
+                    radio.value = optIndex;
+                    
+                    radio.onchange = (event) => {
+                        if (index in currentAnswers) {
+                            return;
+                        }
+                        handleAnswer(index, optIndex);
+                        showInstantFeedback(index, optIndex);
+                    };
+
+                    label.appendChild(radio);
+                    label.appendChild(document.createTextNode(option.text));
+                    qCard.appendChild(label);
+                });
+
+                const rationaleContainer = document.createElement('div');
+                rationaleContainer.id = `rationale-${index}`;
+                rationaleContainer.className = 'rationale-container';
+                rationaleContainer.style.display = 'none';
+                qCard.appendChild(rationaleContainer);
+
+                quizContent.appendChild(qCard);
+            });
+            
+            initializeAnswers();
+            updateSubmitButton();
+        }
+
+        function handleAnswer(qIndex, aIndex) {
+            currentAnswers[qIndex] = aIndex;
+            localStorage.setItem(`q${qIndex}`, aIndex);
+            updateSubmitButton();
+        }
+
+
+        function updateSubmitButton() {
+            const totalQuestions = quizData.questions.length;
+            const answeredCount = Object.keys(currentAnswers).length;
+            const submitButton = document.getElementById('show-results-btn');
+            
+            submitButton.textContent = `結果を表示 (${answeredCount}/${totalQuestions} 問解答)`;
+
+            if (answeredCount === totalQuestions) {
+                submitButton.disabled = false;
+            } else {
+                submitButton.disabled = true;
+            }
+        }
+
+
+        function calculateResults() {
+            const totalQuestions = quizData.questions.length;
+            let score = 0;
+            const results = [];
+            const categoryScores = {}; 
+
+            // 8分野すべてを初期化（問題数が0でもキーが存在するように）
+            for (const group in CATEGORY_GROUPS) {
+                categoryScores[group] = { correct: 0, total: 0 };
+            }
+
+            quizData.questions.forEach((q, index) => {
+                const selectedOptionIndex = currentAnswers[index];
+                const groupName = getCategoryGroup(q.category);
+                let isCorrect = false;
+
+                q.answerOptions.forEach((option, optIndex) => {
+                    if (option.isCorrect && selectedOptionIndex === optIndex) {
+                        score++;
+                        isCorrect = true;
+                    }
+                });
+
+                // 質問に対応するグループのみスコアを計算
+                if (groupName && groupName !== "その他") {
+                    categoryScores[groupName].total++;
+                    if (isCorrect) {
+                        categoryScores[groupName].correct++;
+                    }
+                }
+
+                results.push({
+                    question: q.question,
+                    isCorrect: isCorrect,
+                    userAnswerIndex: selectedOptionIndex,
+                    correctAnswerIndex: q.answerOptions.findIndex(opt => opt.isCorrect)
+                });
+            });
+
+            return { score, totalQuestions, results, categoryScores };
+        }
+        
+        // --- データ送信関数（Googleフォーム標準投稿） ---
+        function sendDataToForm(score, total, percentage, results, categoryScores) {
+            
+            // 🚨 投稿用 URLを構築します。
+            const FORM_KEY = "1FAIpQLSeX5BpzTj0mAxNUbaAHrhnJORvAktaxuXs7TMca0z5y6ZDGxg"; 
+            const FORM_POST_URL = `https://docs.google.com/forms/d/e/${FORM_KEY}/formResponse`;
+
+            // ✅ 取得した正確なフィールドIDを組み込みます
+            const ID_USER = 'entry.2125414563'; 
+            const ID_SCORE = 'entry.1918104257'; 
+            const ID_PERCENTAGE = 'entry.1237722946'; 
+            const ID_Q_ANSWERS = 'entry.840212971'; // Q Answers (設問ごと正誤文字列)
+            
+            // ユーザーID入力 (時刻で仮対応)
+            const USER_IDENTIFIER = "ユーザー_" + new Date().toLocaleTimeString('ja-JP'); 
+            
+            // Q1-Q10の正誤を「1」か「0」のカンマ区切り文字列で作成
+            const qAnswersString = results.map(res => res.isCorrect ? "1" : "0").join(','); 
+
+            // データペイロードの構築
+            const payload = new URLSearchParams();
+            payload.append(ID_USER, USER_IDENTIFIER);
+            payload.append(ID_SCORE, `${score}/${total}`);
+            payload.append(ID_PERCENTAGE, percentage + '%');
+            payload.append(ID_Q_ANSWERS, qAnswersString);
+
+            // 最終投稿URLを構築
+            const finalPostUrl = `${FORM_POST_URL}?${payload.toString()}`;
+
+            // ユーザーをリダイレクトし、データ送信を実行
+            window.location.href = finalPostUrl; 
+        }
+        
+        function generateRadarChart(scores) {
+            let chart = "━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━\n";
+            let radarText = "";
+            const maxNameLength = 16;
+            const chartScale = 30;
+
+            for (const group in scores) {
+                const data = scores[group];
+                if (group === "その他") continue;
+
+                const rate = data.total > 0 ? data.correct / data.total : 0;
+                const barLength = Math.round(rate * chartScale);
+                const bar = "■".repeat(barLength) + " ".repeat(chartScale - barLength);
+                const percentage = (rate * 100).toFixed(0);
+                
+                let colorClass = 'low';
+                if (rate >= 0.8) {
+                    colorClass = 'high';
+                } else if (rate >= 0.5) {
+                    colorClass = 'mid';
+                }
+
+                const paddedName = group.padEnd(maxNameLength, ' ');
+                radarText += `<span class="${colorClass}">${paddedName}: [${bar}] ${percentage}%</span>\n`;
+            }
+            chart += radarText;
+            chart += "━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━\n";
+            chart += "■: 正答率バー (50%未満:赤, 50-79%:黄, 80%以上:緑)\n";
+            return chart;
+        }
+
+
+        function showResults() {
+            const { score, totalQuestions, results, categoryScores } = calculateResults();
+            const percentage = (score / totalQuestions * 100).toFixed(1);
+            
+            // フォーム送信を実行
+            sendDataToForm(score, totalQuestions, percentage, results, categoryScores); 
+            
+            const resultsDiv = document.getElementById('results');
+            const radarChart = generateRadarChart(categoryScores);
+            resultsDiv.style.display = 'block';
+
+            let analysisHTML = `
+                <h2>分野別 正答率分析（8分野）</h2>
+                <p>※集計項目を簡素化しました。詳細な分野別分析はスプレッドシートの「Q Answers」列のデータを使って行ってください。</p>
+                <div class="analysis-detail">
+                    <pre class="radar-chart">${radarChart}</pre>
+                </div>
+                
+                <p style="margin-top: 20px;"><strong>不正解問題リスト（復習推奨）:</strong></p>
+                <ul style="text-align: left; margin-left: 20px;">
+                ${results.map((res, index) => 
+                    !res.isCorrect ? `<li style="color: #dc3545;">問${index + 1}. [${getCategoryGroup(quizData.questions[index].category)}] ${quizData.questions[index].question}</li>` : ''
+                ).join('')}
+                </ul>
+            `;
+            
+            resultsDiv.innerHTML = `
+                <h2>クイズ結果概要</h2>
+                <div class="score-info">
+                    ${totalQuestions}問中 ${score}問正解！
+                </div>
+                <p>正答率: ${percentage}%</p>
+                <button class="submit-btn" onclick="clearLocalStorageAndResetForm()">もう一度挑戦する</button>
+                ${analysisHTML}
+                <p style="margin-top: 20px;">集計データが記録された後、ブラウザの「戻る」ボタンでクイズに戻り、結果を確認できます。</p>
+            `;
+            document.getElementById('show-results-btn').style.display = 'none';
+        }
+
+        function clearLocalStorageAndResetForm() {
+            if (confirm("これまでの回答データを消去し、新しくクイズを開始しますか？")) {
+                quizData.questions.forEach((q, index) => {
+                    localStorage.removeItem(`q${index}`);
+                });
+                document.getElementById('quiz-form').reset();
+                location.reload();
+            }
+        }
+        
+        document.getElementById('show-results-btn').addEventListener('click', showResults);
+        
+        renderQuiz();
+    </script>
+</body>
+</html>
+
+```
